@@ -1,0 +1,8 @@
+# dataset - too big, anyone can download NSL-KDD themselves
+data/
+
+# Python's own cache files
+__pycache__/
+
+# my private alert log
+alerts.txt
