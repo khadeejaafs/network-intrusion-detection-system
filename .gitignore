@@ -6,3 +6,6 @@ __pycache__/
 
 # my private alert log
 alerts.txt
+
+# my alerts in JSON (contain IP addresses from my network)
+alerts.json

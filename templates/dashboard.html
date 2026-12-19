@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>IDS Dashboard</title>
+  <style>
+    body { font-family: Arial; margin: 30px; }
+    table { border-collapse: collapse; width: 100%; }
+    th, td { border: 1px solid #ccc; padding: 8px; }
+    th { background: #eee; }
+  </style>
+</head>
+<body>
+  <h1>IDS Alerts</h1>
+  <table>
+    <thead>
+      <tr><th>Time</th><th>Source IP</th><th>Type</th></tr>
+    </thead>
+    <tbody id="alerts"></tbody>
+  </table>
+
+  <script>
+    // ask the API for alerts and fill the table
+    function loadAlerts() {
+      fetch("/alerts")
+        .then(response => response.json())
+        .then(alerts => {
+          let rows = "";
+          for (let a of alerts) {
+            rows += `<tr><td>${a.time}</td><td>${a.src_ip}</td><td>${a.type}</td></tr>`;
+          }
+          document.getElementById("alerts").innerHTML = rows;
+        });
+    }
+    loadAlerts();                    // load once when the page opens
+    setInterval(loadAlerts, 3000);   // then again every 3 seconds
+  </script>
+</body>
+</html>

@@ -19,8 +19,15 @@ print(train["label"].value_counts())
 # New column: 0 = normal, 1 = attack (any kind)
 train["is_attack"] = (train["label"] != "normal").astype(int)
 print(train["is_attack"].value_counts())
+
+# FIX 1: in 1999 almost nobody used HTTPS, so every "http_443" row in NSL-KDD is an attack.
+# Today almost ALL web traffic is HTTPS, so we treat HTTPS as normal web traffic ("http").
+train["service"] = train["service"].replace("http_443", "http")
+
 # Clues (features) the model will learn from - only ones my sniffer can measure
-features = ["protocol_type", "service", "flag", "src_bytes", "dst_bytes",
+# FIX 2: src_bytes / dst_bytes removed - the tree memorised exact sizes (e.g. "1500 bytes = attack")
+# that don't match modern traffic, which caused false alarms on the live network.
+features = ["protocol_type", "service", "flag",
             "count", "srv_count", "serror_rate"]
 
 X = train[features]       # X = the clues
@@ -48,11 +55,21 @@ print("exam rows:", len(X_test))
 from sklearn.tree import DecisionTreeClassifier
 from sklearn.metrics import accuracy_score
 
-model = DecisionTreeClassifier(random_state=42)   # an empty model, not trained yet
+# FIX 3: max_depth=6 = at most 6 questions per decision. A small tree learns the big
+# patterns (many failed knocks = attack) instead of memorising tiny details (overfitting).
+model = DecisionTreeClassifier(max_depth=6, random_state=42)   # an empty model, not trained yet
 model.fit(X_train, y_train)                       # STUDY: learn from clues + answers
 
 predictions = model.predict(X_test)               # EXAM: guess the answers for unseen rows
 print("accuracy:", accuracy_score(y_test, predictions))
+
+# HARDER EXAM: KDDTest+ has attack types the model never saw while studying
+test = pd.read_csv("data/KDDTest+.txt", header=None, names=columns)
+test["is_attack"] = (test["label"] != "normal").astype(int)
+test["service"] = test["service"].replace("http_443", "http")
+X_hard = test[features].copy()
+X_hard[text_columns] = encoder.transform(X_hard[text_columns])   # same codes as training
+print("accuracy on KDDTest+ (harder):", accuracy_score(test["is_attack"], model.predict(X_hard)))
 import joblib
 
 joblib.dump(model, "ids_model.pkl")      # save the trained model to a file
