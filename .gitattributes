@@ -1,0 +1,3 @@
+# never change line endings inside these files (they are not text)
+*.pdf binary
+*.pkl binary
